@@ -1,0 +1,193 @@
+:root {
+    --bg-color: #ffffff;
+    --text-color: #1a1a1a;
+    --card-bg: #f5f5f5;
+    --border-color: #ddd;
+    --primary-color: #007bff;
+}
+
+[data-tema="escuro"] {
+    --bg-color: #121212;
+    --text-color: #e0e0e0;
+    --card-bg: #1e1e1e;
+    --border-color: #333;
+    --primary-color: #4dabf7;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: system-ui, sans-serif;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#btn-tema {
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+}
+
+form {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+}
+
+#input-tarefa {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: var(--card-bg);
+    color: var(--text-color);
+}
+
+select,
+button {
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background-color: var(--card-bg);
+    color: var(--text-color);
+    cursor: pointer;
+}
+
+#filtros-status,
+#filtros-categoria,
+#controles-visualizacao {
+    margin-bottom: 10px;
+}
+
+.filtro-status,
+.filtro-tag,
+#btn-agrupar {
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    padding: 4px 10px;
+    border-radius: 16px;
+    cursor: pointer;
+    margin-right: 4px;
+}
+
+.filtro-status.ativo,
+.filtro-tag.ativo {
+    background-color: var(--primary-color);
+    color: #fff;
+    border-color: var(--primary-color);
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+li.completa .texto-tarefa {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+
+li.entrando {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
+.texto-tarefa {
+    flex: 1;
+    cursor: pointer;
+}
+
+.tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.tag-trabalho {
+    background-color: #007bff;
+}
+
+.tag-pessoal {
+    background-color: #28a745;
+}
+
+.tag-urgente {
+    background-color: #dc3545;
+}
+
+.tag-estudo {
+    background-color: #ffc107;
+    color: #1a1a1a;
+}
+
+.remover {
+    background: none;
+    border: none;
+    color: #dc3545;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.input-edicao {
+    flex: 1;
+    padding: 4px;
+    border: 1px solid var(--primary-color);
+    border-radius: 4px;
+    background-color: var(--card-bg);
+    color: var(--text-color);
+}
+
+.grupo-categoria {
+    margin-bottom: 20px;
+}
+
+.grupo-categoria h3 {
+    font-size: 14px;
+    text-transform: uppercase;
+    opacity: 0.7;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+}
+
+.contador-grupo {
+    font-size: 12px;
+    opacity: 0.6;
+    margin-left: 6px;
+}
+
+#contador {
+    font-size: 13px;
+    opacity: 0.7;
+}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Tarefas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Minhas Tarefas</h1>
+        <button id="btn-tema">🌙 Modo Escuro</button>
+    </header>
+
+    <form id="form-tarefa">
+        <input type="text" id="input-tarefa" placeholder="Nova tarefa">
+        <select id="select-tag">
+            <option value="">Sem categoria</option>
+            <option value="trabalho">Trabalho</option>
+            <option value="pessoal">Pessoal</option>
+            <option value="urgente">Urgente</option>
+            <option value="estudo">Estudo</option>
+        </select>
+        <button type="submit">Adicionar</button>
+    </form>
+
+    <div id="filtros-status">
+        <button class="filtro-status ativo" data-status="todas">Todas</button>
+        <button class="filtro-status" data-status="pendentes">Pendentes</button>
+        <button class="filtro-status" data-status="completas">Completas</button>
+    </div>
+
+    <div id="filtros-categoria">
+        <button class="filtro-tag ativo" data-tag="todas">Todas</button>
+        <button class="filtro-tag" data-tag="trabalho">Trabalho</button>
+        <button class="filtro-tag" data-tag="pessoal">Pessoal</button>
+        <button class="filtro-tag" data-tag="urgente">Urgente</button>
+        <button class="filtro-tag" data-tag="estudo">Estudo</button>
+    </div>
+
+    <div id="controles-visualizacao">
+        <button id="btn-agrupar">📁 Agrupar por Categoria</button>
+    </div>
+
+    <span id="contador"></span>
+
+    <ul id="lista"></ul>
+    <div id="lista-agrupada" style="display: none;"></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
