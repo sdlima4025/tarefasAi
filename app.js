@@ -24,13 +24,33 @@ const NOMES_CATEGORIAS = {
     'sem-categoria': 'Sem categoria'
 };
 
+function gerarId() {
+    return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function normalizarTag(tag) {
+    return tag === '' || tag == null ? 'sem-categoria' : tag;
+}
+
+function normalizarTarefa(tarefa) {
+    return {
+        ...tarefa,
+        id: tarefa.id || gerarId(),
+        texto: typeof tarefa.texto === 'string' ? tarefa.texto : '',
+        completa: Boolean(tarefa.completa),
+        tag: normalizarTag(tarefa.tag)
+    };
+}
+
 // ============ PERSISTÊNCIA ============
 function obterTarefas() {
-    return JSON.parse(localStorage.getItem('tarefas')) || [];
+    const tarefasSalvas = JSON.parse(localStorage.getItem('tarefas')) || [];
+    return tarefasSalvas.map(normalizarTarefa);
 }
 
 function salvarTarefas(tarefas) {
-    localStorage.setItem('tarefas', JSON.stringify(tarefas));
+    const tarefasNormalizadas = tarefas.map(normalizarTarefa);
+    localStorage.setItem('tarefas', JSON.stringify(tarefasNormalizadas));
 }
 
 // ============ FILTROS ============
@@ -44,7 +64,7 @@ function filtrarTarefas(tarefas) {
     }
 
     if (filtroTagAtual !== 'todas') {
-        resultado = resultado.filter(t => (t.tag || 'sem-categoria') === filtroTagAtual);
+        resultado = resultado.filter(t => normalizarTag(t.tag) === filtroTagAtual);
     }
 
     return resultado;
@@ -108,9 +128,9 @@ function atualizarVisualizacao() {
 }
 
 // ============ CRIAR ITEM (função compartilhada) ============
-function criarItemTarefa(tarefa, indiceReal) {
+function criarItemTarefa(tarefa) {
     const li = document.createElement('li');
-    li.dataset.indice = indiceReal;
+    li.dataset.id = tarefa.id;
     li.draggable = true;
     li.classList.add('entrando');
     if (tarefa.completa) li.classList.add('completa');
@@ -120,12 +140,17 @@ function criarItemTarefa(tarefa, indiceReal) {
     spanTexto.classList.add('texto-tarefa');
     li.appendChild(spanTexto);
 
-    if (tarefa.tag) {
-        const spanTag = document.createElement('span');
-        spanTag.textContent = tarefa.tag;
-        spanTag.classList.add('tag', `tag-${tarefa.tag}`);
-        li.appendChild(spanTag);
-    }
+    const btnEditar = document.createElement('button');
+    btnEditar.textContent = '✎';
+    btnEditar.classList.add('editar');
+    btnEditar.title = 'Editar tarefa';
+    li.appendChild(btnEditar);
+
+    const tagDaTarefa = normalizarTag(tarefa.tag);
+    const spanTag = document.createElement('span');
+    spanTag.textContent = NOMES_CATEGORIAS[tagDaTarefa];
+    spanTag.classList.add('tag', `tag-${tagDaTarefa}`);
+    li.appendChild(spanTag);
 
     const btnRemover = document.createElement('button');
     btnRemover.textContent = 'Remover';
@@ -142,13 +167,12 @@ function renderizarLista() {
     const tarefasFiltradas = filtrarTarefas(tarefas);
 
     tarefasFiltradas.forEach((tarefa) => {
-        const indiceReal = tarefas.indexOf(tarefa);
-        const li = criarItemTarefa(tarefa, indiceReal);
+        const li = criarItemTarefa(tarefa);
         lista.appendChild(li);
         requestAnimationFrame(() => li.classList.remove('entrando'));
     });
 
-    atualizarContador(tarefas);
+    atualizarContador(tarefasFiltradas);
 }
 
 // ============ RENDERIZAR AGRUPADO ============
@@ -158,7 +182,7 @@ function renderizarAgrupado() {
     const tarefasFiltradas = filtrarTarefas(tarefas);
 
     CATEGORIAS.forEach((categoria) => {
-        const tarefasDaCategoria = tarefasFiltradas.filter(t => (t.tag || 'sem-categoria') === categoria);
+        const tarefasDaCategoria = tarefasFiltradas.filter(t => normalizarTag(t.tag) === categoria);
         if (tarefasDaCategoria.length === 0) return;
 
         const divGrupo = document.createElement('div');
@@ -175,10 +199,9 @@ function renderizarAgrupado() {
 
         const ul = document.createElement('ul');
         tarefasDaCategoria.forEach((tarefa) => {
-            const indiceReal = tarefas.indexOf(tarefa);
-            const li = criarItemTarefa(tarefa, indiceReal);
+            const li = criarItemTarefa(tarefa);
             ul.appendChild(li);
-            requestAnimationFrame(() => li.classList.remove('entrando')); // ✅ correção aqui
+            requestAnimationFrame(() => li.classList.remove('entrando'));
         });
 
         divGrupo.appendChild(ul);
@@ -189,19 +212,18 @@ function renderizarAgrupado() {
         listaAgrupada.innerHTML = '<p>Nenhuma tarefa encontrada.</p>';
     }
 
-    atualizarContador(tarefas);
+    atualizarContador(tarefasFiltradas);
 }
-
 
 // ============ ADICIONAR TAREFA ============
 form.addEventListener('submit', (evento) => {
     evento.preventDefault();
     const texto = input.value.trim();
-    const tag = selectTag.value;
+    const tag = normalizarTag(selectTag.value);
     if (texto === '') return;
 
     const tarefas = obterTarefas();
-    tarefas.push({ texto, completa: false, tag });
+    tarefas.push({ id: gerarId(), texto, completa: false, tag });
     salvarTarefas(tarefas);
 
     input.value = '';
@@ -210,6 +232,54 @@ form.addEventListener('submit', (evento) => {
 });
 
 // ============ AÇÕES: TOGGLE E REMOVER (evento delegado, funciona nas duas listas) ============
+function encontrarIndicePorId(tarefas, id) {
+    return tarefas.findIndex((tarefa) => tarefa.id === id);
+}
+
+function iniciarEdicaoTarefa(li) {
+    const id = li.dataset.id;
+    const tarefas = obterTarefas();
+    const indice = encontrarIndicePorId(tarefas, id);
+
+    if (indice < 0) return;
+
+    const tarefaAtual = tarefas[indice];
+    const spanTexto = li.querySelector('.texto-tarefa');
+    if (!spanTexto) return;
+
+    const inputEdicao = document.createElement('input');
+    inputEdicao.type = 'text';
+    inputEdicao.value = tarefaAtual.texto;
+    inputEdicao.classList.add('input-edicao');
+    inputEdicao.setAttribute('aria-label', 'Editar tarefa');
+
+    spanTexto.replaceWith(inputEdicao);
+    inputEdicao.focus();
+    inputEdicao.select();
+
+    function salvarEdicao() {
+        const novoTexto = inputEdicao.value.trim();
+        const tarefasAtualizadas = obterTarefas();
+        const indiceAtual = encontrarIndicePorId(tarefasAtualizadas, id);
+
+        if (indiceAtual >= 0 && novoTexto !== '') {
+            tarefasAtualizadas[indiceAtual].texto = novoTexto;
+            salvarTarefas(tarefasAtualizadas);
+        }
+
+        atualizarVisualizacao();
+    }
+
+    inputEdicao.addEventListener('blur', salvarEdicao, { once: true });
+    inputEdicao.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') inputEdicao.blur();
+        if (e.key === 'Escape') {
+            inputEdicao.removeEventListener('blur', salvarEdicao);
+            atualizarVisualizacao();
+        }
+    });
+}
+
 function configurarEventosLista(container) {
     let timeoutClique = null;
 
@@ -217,93 +287,106 @@ function configurarEventosLista(container) {
         const li = evento.target.closest('li');
         if (!li) return;
 
-        const indice = Number(li.dataset.indice);
-
-        if (evento.target.classList.contains('remover')) {
-            const tarefas = obterTarefas();
-            tarefas.splice(indice, 1);
-            salvarTarefas(tarefas);
-            atualizarVisualizacao();
+        if (evento.target.closest('.editar')) {
+            clearTimeout(timeoutClique);
+            iniciarEdicaoTarefa(li);
             return;
         }
 
-        // Adia o toggle para dar chance ao dblclick de cancelar
+        if (evento.target.closest('.remover')) {
+            const id = li.dataset.id;
+            const tarefas = obterTarefas();
+            const indice = encontrarIndicePorId(tarefas, id);
+
+            if (indice >= 0) {
+                tarefas.splice(indice, 1);
+                salvarTarefas(tarefas);
+                atualizarVisualizacao();
+            }
+            return;
+        }
+
         clearTimeout(timeoutClique);
         timeoutClique = setTimeout(() => {
+            const id = li.dataset.id;
             const tarefas = obterTarefas();
-            tarefas[indice].completa = !tarefas[indice].completa;
-            salvarTarefas(tarefas);
-            atualizarVisualizacao();
+            const indice = encontrarIndicePorId(tarefas, id);
+
+            if (indice >= 0) {
+                tarefas[indice].completa = !tarefas[indice].completa;
+                salvarTarefas(tarefas);
+                atualizarVisualizacao();
+            }
         }, 250);
     });
 
     container.addEventListener('dblclick', (evento) => {
-        clearTimeout(timeoutClique); // cancela o toggle pendente
+        clearTimeout(timeoutClique);
 
         const spanTexto = evento.target.closest('.texto-tarefa');
         if (!spanTexto) return;
 
-        const li = spanTexto.closest('li');
-        const indice = Number(li.dataset.indice);
-        const tarefas = obterTarefas();
-        const tarefaAtual = tarefas[indice];
-
-        const inputEdicao = document.createElement('input');
-        inputEdicao.type = 'text';
-        inputEdicao.value = tarefaAtual.texto;
-        inputEdicao.classList.add('input-edicao');
-
-        spanTexto.replaceWith(inputEdicao);
-        inputEdicao.focus();
-
-        function salvarEdicao() {
-            const novoTexto = inputEdicao.value.trim();
-            const tarefasAtualizadas = obterTarefas();
-            if (novoTexto !== '') {
-                tarefasAtualizadas[indice].texto = novoTexto;
-                salvarTarefas(tarefasAtualizadas);
-            }
-            atualizarVisualizacao();
-        }
-
-        inputEdicao.addEventListener('blur', salvarEdicao, { once: true });
-        inputEdicao.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') inputEdicao.blur();
-            if (e.key === 'Escape') {
-                inputEdicao.removeEventListener('blur', salvarEdicao);
-                atualizarVisualizacao();
-            }
-        });
+        iniciarEdicaoTarefa(spanTexto.closest('li'));
     });
 }
 
+function configurarDragAndDrop(container) {
+    container.addEventListener('dragstart', (evento) => {
+        const li = evento.target.closest('li');
+        if (li) {
+            evento.dataTransfer.effectAllowed = 'move';
+            evento.dataTransfer.setData('text/plain', li.dataset.id);
+            li.classList.add('dragging');
+        }
+    });
+
+    container.addEventListener('dragover', (evento) => {
+        evento.preventDefault();
+        const liDestino = evento.target.closest('li');
+        if (!liDestino) return;
+
+        container.querySelectorAll('li.drag-over').forEach((item) => item.classList.remove('drag-over'));
+        liDestino.classList.add('drag-over');
+    });
+
+    container.addEventListener('drop', (evento) => {
+        evento.preventDefault();
+        const liDestino = evento.target.closest('li');
+        if (!liDestino) return;
+
+        const idOrigem = evento.dataTransfer.getData('text/plain');
+        const idDestino = liDestino.dataset.id;
+
+        if (!idOrigem || !idDestino || idOrigem === idDestino) {
+            container.querySelectorAll('li.drag-over').forEach((item) => item.classList.remove('drag-over'));
+            return;
+        }
+
+        const tarefas = obterTarefas();
+        const indiceOrigem = encontrarIndicePorId(tarefas, idOrigem);
+        const indiceDestino = encontrarIndicePorId(tarefas, idDestino);
+
+        if (indiceOrigem < 0 || indiceDestino < 0) return;
+
+        const [itemMovido] = tarefas.splice(indiceOrigem, 1);
+        const insertIndex = indiceOrigem < indiceDestino ? indiceDestino - 1 : indiceDestino;
+        tarefas.splice(insertIndex, 0, itemMovido);
+
+        salvarTarefas(tarefas);
+        atualizarVisualizacao();
+
+        container.querySelectorAll('li.drag-over').forEach((item) => item.classList.remove('drag-over'));
+    });
+
+    container.addEventListener('dragend', () => {
+        container.querySelectorAll('li.drag-over, li.dragging').forEach((item) => item.classList.remove('drag-over', 'dragging'));
+    });
+}
 
 configurarEventosLista(lista);
 configurarEventosLista(listaAgrupada);
-
-// ============ DRAG & DROP (apenas lista normal) ============
-lista.addEventListener('dragstart', (evento) => {
-    const li = evento.target.closest('li');
-    if (li) evento.dataTransfer.setData('text/plain', li.dataset.indice);
-});
-
-lista.addEventListener('dragover', (evento) => evento.preventDefault());
-
-lista.addEventListener('drop', (evento) => {
-    evento.preventDefault();
-    const liDestino = evento.target.closest('li');
-    if (!liDestino) return;
-
-    const indiceOrigem = Number(evento.dataTransfer.getData('text/plain'));
-    const indiceDestino = Number(liDestino.dataset.indice);
-
-    const tarefas = obterTarefas();
-    const [itemMovido] = tarefas.splice(indiceOrigem, 1);
-    tarefas.splice(indiceDestino, 0, itemMovido);
-
-    salvarTarefas(tarefas);
-    atualizarVisualizacao();
-});
+configurarDragAndDrop(lista);
+configurarDragAndDrop(listaAgrupada);
 
 // ============ INICIALIZAÇÃO ============
 aplicarTemaSalvo();

@@ -1,0 +1,69 @@
+=== ANÁLISE DE CÓDIGO: app.js, style.css, index.html ===
+
+============================================================
+app.js — ERROS E BUGS
+============================================================
+
+🚨 CRÍTICO: Drag & drop corrompe array se índice for NaN
+Local: app.js:297-302
+Problema: Se dataset.indice estiver ausente ou for inválido, indiceDestino
+vira NaN e splice(NaN, 1) remove o primeiro elemento do array,
+corrompendo a lista silenciosamente.
+Solução: validar com !isNaN(indiceOrigem) && !isNaN(indiceDestino).
+
+⚠️ MÉDIO: Tag vazia vs "sem-categoria" inconsistente
+Local: app.js:200,208
+Problema: Tarefas sem tag são salvas com tag: "" (string vazia).
+No filtro (linha 47), "" vira "sem-categoria" pelo ||.
+Na exibição (linha 123), if (tarefa.tag) é false para "" — a tag some.
+Não há botão de filtro data-tag="sem-categoria" no HTML.
+Solução: Salvar como tag: tag || null e tratar consistentemente.
+
+⚠️ MÉDIO: Contador ignora filtros ativos
+Local: app.js:151,192
+Problema: atualizarContador(tarefas) recebe o array total, não o filtrado.
+O contador mostra "X pendente(s) de Y tarefa(s)" do total, mesmo com
+filtros ativos.
+
+🔵 LEVE: atualizarVisualizacao() no blur reconstrói DOM durante edição
+Local: app.js:266
+Problema: salvarEdicao chama atualizarVisualizacao() que destrói/recria
+todo o DOM. Inofensivo aqui, mas frágil para extensões futuras.
+
+🔵 LEVE: Drag & drop ausente no modo agrupado
+Local: app.js:285-306
+Eventos de drag & drop só registrados em #lista, não em #lista-agrupada.
+
+🔵 LEVE: indexOf por referência é frágil
+Local: app.js:145, 178
+tarefas.indexOf(tarefa) depende da mesma referência de objeto.
+Se qualquer código futuro clonar os objetos, retornará -1.
+
+============================================================
+style.css — OBSERVAÇÕES
+============================================================
+
+- Linha 110: transition: all 0.3s ease no li — all pode causar lentidão
+  com muitos itens. Prefira propriedades específicas.
+- Linhas 101-111: Falta cursor: grab nos li[draggable="true"].
+- Linhas 154-160: .remover sem cursor: pointer (herdado do button global).
+
+============================================================
+index.html — OBSERVAÇÕES
+============================================================
+
+- Estrutura HTML válida, sem erros.
+- option value="" para "Sem categoria" (linha 21) causa inconsistência
+  descrita no bug médio do app.js.
+- span#contador entre controles e lista (semântica OK).
+
+============================================================
+RESUMO
+============================================================
+
+Gravidade  | Bug                                      | Arquivo:linha
+-----------|------------------------------------------|----------------
+🔴 Crítico | Drag & drop corrompe array (NaN)         | app.js:297-302
+🟡 Médio   | Tag vazia vs "sem-categoria" inconsist.  | app.js:200,208
+🟡 Médio   | Contador ignora filtros ativos           | app.js:151,192
+🔵 Leve    | transition: all no li                    | style.css:110

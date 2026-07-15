@@ -107,7 +107,20 @@ li {
     background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    transition: all 0.3s ease;
+    transition: opacity 0.3s ease, transform 0.3s ease, background-color 0.3s ease;
+}
+
+li[draggable="true"] {
+    cursor: grab;
+}
+
+li.drag-over {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.15);
+}
+
+li.dragging {
+    opacity: 0.6;
 }
 
 li.completa .texto-tarefa {
@@ -151,12 +164,25 @@ li.entrando {
     color: #1a1a1a;
 }
 
+.editar,
 .remover {
     background: none;
     border: none;
-    color: #dc3545;
     cursor: pointer;
     padding: 4px 8px;
+}
+
+.editar {
+    color: var(--primary-color);
+}
+
+.remover {
+    color: #dc3545;
+}
+
+.editar:hover,
+.remover:hover {
+    text-decoration: underline;
 }
 
 .input-edicao {
